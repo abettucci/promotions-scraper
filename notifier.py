@@ -225,7 +225,8 @@ class TelegramNotifier:
         try:
             today_iso = date.today().isoformat()
             query = """
-                SELECT p.*, s.name as supermarket_name
+                SELECT p.*, s.name as supermarket_name,
+                       COALESCE(s.category, 'supermarket') as supermarket_category
                 FROM promotions p
                 JOIN supermarkets s ON p.supermarket_id = s.id
                 WHERE p.is_active = 1
@@ -242,6 +243,11 @@ class TelegramNotifier:
             rows = conn.execute(query, params).fetchall()
         finally:
             conn.close()
+
+        # Por defecto sólo cadenas grandes; los comercios chicos se envían si se habilitan a mano.
+        from supermarket_tiers import is_allowed_supermarket
+        rows = [row for row in rows
+                if is_allowed_supermarket(row["supermarket_name"], row["supermarket_category"])]
 
         if not rows:
             self.send_message("ℹ️ No hay promociones activas en la base de datos.")

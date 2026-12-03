@@ -1528,7 +1528,11 @@ class UserDatabase:
             query, entity_params + day_params + category_params + [today_iso, today_iso]
         ).fetchall()
         promo_conn.close()
+        from supermarket_tiers import is_allowed_supermarket
+
         promos = [promo for promo in (dict(r) for r in rows) if promotion_matches_payment_methods(promo, methods)]
+        # Por defecto sólo cadenas grandes; los comercios chicos se envían si se habilitan a mano.
+        promos = [p for p in promos if is_allowed_supermarket(p["supermarket_name"], p["category"])]
         if favorite_stores_only:
             favorites = {
                 _strip_accents(name).casefold() for name in self.get_user_favorite_stores(user_id)
