@@ -160,7 +160,11 @@ class ExternalSourcesRunner:
             for merchant in promo.get("merchant_brands") or []:
                 grouped.setdefault((merchant, promo.get("merchant_category") or "supermarket"), []).append(promo)
         inserted = 0
+        from supermarket_tiers import is_allowed_supermarket
+
         for (merchant, category), items in grouped.items():
+            if not is_allowed_supermarket(merchant, category):
+                continue  # comercio chico: sólo si se habilitó en SMALL_SUPERMARKETS_ENABLED
             supermarket_id = self.db.insert_supermarket(merchant, items[0].get("url") or "", category, update_existing=False)
             self.db.deactivate_for_source(supermarket_id, source)
             for promo in items:

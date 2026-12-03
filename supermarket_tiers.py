@@ -44,6 +44,30 @@ def big_chain_ids(conn) -> list[int]:
     return [int(row[0]) for row in rows if is_big_chain(row[1])]
 
 
+SMALL_CHAINS_ENV = "SMALL_SUPERMARKETS_ENABLED"
+
+
+def manual_small_chains() -> set[str]:
+    """Comercios chicos habilitados a mano en SMALL_SUPERMARKETS_ENABLED (coma-separados).
+
+    Por defecto vacío: ningún comercio chico se ingiere ni se envía.
+    """
+    import os
+
+    return {_fold(name) for name in os.getenv(SMALL_CHAINS_ENV, "").split(",") if _fold(name)}
+
+
+def is_allowed_supermarket(name: str, category: Optional[str] = "supermarket") -> bool:
+    """True si un comercio puede ingerirse y enviarse.
+
+    Solo aplica a supermercados: rubros como combustible, movilidad o bancos
+    no pasan por este filtro.
+    """
+    if (category or "supermarket") != "supermarket":
+        return True
+    return is_big_chain(name) or _fold(name) in manual_small_chains()
+
+
 def normalize_tier(value: Optional[str]) -> Optional[str]:
     """'grandes' | 'chicos' → valor normalizado; cualquier otra cosa → None."""
     if not value:

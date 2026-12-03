@@ -38,5 +38,34 @@ class SupermarketTiersTests(unittest.TestCase):
         self.assertEqual(tier_sql("chicos", "p.supermarket_id", []), ("1 = 1", []))
 
 
+class AllowedSupermarketTests(unittest.TestCase):
+    def test_small_chains_are_blocked_by_default(self):
+        from unittest import mock
+
+        from supermarket_tiers import is_allowed_supermarket
+
+        with mock.patch.dict("os.environ", {}, clear=True):
+            self.assertTrue(is_allowed_supermarket("Coto Digital"))
+            self.assertTrue(is_allowed_supermarket("Más Online (ChangoMás)"))
+            self.assertFalse(is_allowed_supermarket("Diarco"))
+            self.assertFalse(is_allowed_supermarket("Super Vanoli"))
+
+    def test_small_chain_allowed_only_when_enabled_by_hand(self):
+        from unittest import mock
+
+        from supermarket_tiers import is_allowed_supermarket
+
+        with mock.patch.dict("os.environ", {"SMALL_SUPERMARKETS_ENABLED": "Diarco, aiello"}, clear=True):
+            self.assertTrue(is_allowed_supermarket("Diarco"))
+            self.assertTrue(is_allowed_supermarket("AIELLO"))
+            self.assertFalse(is_allowed_supermarket("Super Vanoli"))
+
+    def test_non_supermarket_categories_are_not_filtered(self):
+        from supermarket_tiers import is_allowed_supermarket
+
+        self.assertTrue(is_allowed_supermarket("Puma Energy", "fuel"))
+        self.assertTrue(is_allowed_supermarket("Mercado Pago", "benefits"))
+
+
 if __name__ == "__main__":
     unittest.main()

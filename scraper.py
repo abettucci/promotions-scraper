@@ -34,6 +34,7 @@ from scrapers.cencosud_scraper import CencosudScraper
 from scrapers.shell_scraper import ShellScraper
 from scrapers.axion_scraper import AxionScraper
 from scrapers.puma_scraper import PumaScraper
+from supermarket_tiers import is_allowed_supermarket
 from scrapers.modo_scraper import ModoScraper
 from scrapers.macro_scraper import MacroScraper
 from scrapers.galicia_scraper import GaliciaScraper
@@ -293,6 +294,8 @@ class PromoScraper:
                     if category not in ('supermarket', 'fuel', 'mobility'):
                         continue
                     for brand in brands:
+                        if not is_allowed_supermarket(brand, category):
+                            continue  # comercio chico: sólo si se habilitó en SMALL_SUPERMARKETS_ENABLED
                         brand_id = self.db.insert_supermarket(
                             brand,
                             promo.get('merchant_url') or supermarket_data['url'],
