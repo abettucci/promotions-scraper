@@ -35,6 +35,9 @@ from scrapers.shell_scraper import ShellScraper
 from scrapers.axion_scraper import AxionScraper
 from scrapers.puma_scraper import PumaScraper
 from supermarket_tiers import is_allowed_supermarket
+from travel_promos import TRAVEL_CATEGORY, is_travel_promo
+from scrapers.travel_sites_scraper import TravelSitesScraper
+import functools
 from scrapers.modo_scraper import ModoScraper
 from scrapers.macro_scraper import MacroScraper
 from scrapers.galicia_scraper import GaliciaScraper
@@ -170,6 +173,10 @@ class PromoScraper:
             'mobility': MobilityScraper,
             'santander': SantanderScraper,
             'clash': ClashScraper,
+            'promociones_aereas': functools.partial(
+                TravelSitesScraper, name='Promociones Aéreas AR', url='https://promociones-aereas.com.ar/'),
+            'elchico_millas': functools.partial(
+                TravelSitesScraper, name='El Chico de las Millas', url='https://elchicodelasmillas.com.ar/'),
         }
 
         if supermarket_key in {'cencosud', 'jumbo', 'disco', 'vea'}:
@@ -279,6 +286,12 @@ class PromoScraper:
                 touched: dict[int, list[str]] = {}
 
                 for promo in promotions:
+                    # Promos de viaje (vuelos, hoteles) de bancos o billeteras van a
+                    # la categoría 'travel'; si no traen marca, usa el banco/billetera.
+                    if is_travel_promo(promo):
+                        promo = {**promo, 'merchant_category': TRAVEL_CATEGORY}
+                        if not promo.get('merchant_brands'):
+                            promo['merchant_brands'] = [supermarket_data['name']]
                     brands = promo.get('merchant_brands') or []
                     if not brands and default_brand:
                         brands = [default_brand]
@@ -291,7 +304,7 @@ class PromoScraper:
                     # Los aggregators de combustible rutean a estaciones; los de
                     # beneficios (Cuenta DNI, Buepp...) indican el rubro por promo.
                     category = promo.get('merchant_category') or supermarket_data.get('category', 'fuel')
-                    if category not in ('supermarket', 'fuel', 'mobility'):
+                    if category not in ('supermarket', 'fuel', 'mobility', TRAVEL_CATEGORY):
                         continue
                     for brand in brands:
                         if not is_allowed_supermarket(brand, category):
@@ -341,8 +354,20 @@ class PromoScraper:
             else:
                 # Flujo standard: todas las promos van bajo este supermarket
                 current_titles = []
+                travel_id = None
                 for promo in promotions:
-                    promotion_id = self.db.insert_promotion(supermarket_id, {**promo, 'source': supermarket_key})
+                    target_id = supermarket_id
+                    if (supermarket_data.get('category', 'supermarket') != TRAVEL_CATEGORY
+                            and is_travel_promo(promo)):
+                        # Viajes de un banco/billetera: van a su propia pestaña 'travel'.
+                        if travel_id is None:
+                            travel_id = self.db.insert_supermarket(
+                                f"{supermarket_data['name']} · Viajes", supermarket_data['url'], TRAVEL_CATEGORY,
+                            )
+                            self.db.deactivate_for_source(travel_id, supermarket_key)
+                        target_id = travel_id
+                        promo = {**promo, 'merchant_category': TRAVEL_CATEGORY}
+                    promotion_id = self.db.insert_promotion(target_id, {**promo, 'source': supermarket_key})
                     if promotion_id:
                         current_titles.append(promo.get('title', ''))
                         inserted += 1
