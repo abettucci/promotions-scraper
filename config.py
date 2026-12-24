@@ -253,6 +253,20 @@ SUPERMARKETS = {
         # BNA es solo YPF (BnaScraper ya setea merchant_brands; esto es respaldo)
         'default_brand': 'YPF',
     },
+    # Viajes: agregadores públicos de ofertas aéreas (categoría 'travel', pestaña propia).
+    # Parseo heurístico, sin verificar contra el HTML en vivo: revisar la primera corrida.
+    'promociones_aereas': {
+        'name': 'Promociones Aéreas AR',
+        'url': 'https://promociones-aereas.com.ar/',
+        'enabled': True,
+        'category': 'travel',
+    },
+    'elchico_millas': {
+        'name': 'El Chico de las Millas',
+        'url': 'https://elchicodelasmillas.com.ar/',
+        'enabled': True,
+        'category': 'travel',
+    },
 }
 
 # Palabras clave para detectar bancos y billeteras

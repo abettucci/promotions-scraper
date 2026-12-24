@@ -349,7 +349,7 @@ def _category_markup(scope: str) -> dict:
         + ([[
             {"text": "🏬 Cadenas grandes", "callback_data": "hoycat:grandes"},
             {"text": "🏪 Comercios chicos", "callback_data": "hoycat:chicos"},
-        ]] if scope == "hoy" else [])
+        ], [{"text": "✈️ Viajes", "callback_data": "hoycat:travel"}]] if scope == "hoy" else [])
     }
 
 
@@ -527,7 +527,7 @@ def _cmd_hoy_category(category: str, header: str, callback_prefix: str,
     promos = _query_promotions(today_only=True, category=category)
     text, _ = _render_promos(promos, header, page)
     _, total_pages = _paginate(promos, page)
-    category_code = {"supermarket": "s", "fuel": "f", "mobility": "v"}[category]
+    category_code = {"supermarket": "s", "fuel": "f", "mobility": "v", "travel": "t"}[category]
     return text, _results_markup(promos, callback_prefix, page, total_pages, "h", category_code)
 
 
@@ -535,6 +535,12 @@ def cmd_hoy_supermarkets(chat_id: str, args: str, user_db: UserDatabase,
                          page: int = 1) -> tuple[str, dict]:
     return _cmd_hoy_category(
         "supermarket", "🛒 <b>Promos de supermercados — hoy</b>", "hoysuper", page,
+    )
+
+
+def cmd_hoy_travel(chat_id: str, args: str, user_db: UserDatabase, page: int = 1) -> tuple[str, dict]:
+    return _cmd_hoy_category(
+        "travel", "✈️ <b>Promos de viajes — hoy</b>", "hoytravel", page,
     )
 
 
@@ -614,7 +620,7 @@ def _cmd_mis_category(chat_id: str, user_db: UserDatabase, category: str,
     methods_str = _esc(", ".join(method["name"] for method in methods))
     text, _ = _render_promos(promos, f"{header}\n<i>Medios: {methods_str}</i>", page)
     _, total_pages = _paginate(promos, page)
-    category_code = {"supermarket": "s", "fuel": "f", "mobility": "v"}[category]
+    category_code = {"supermarket": "s", "fuel": "f", "mobility": "v", "travel": "t"}[category]
     return text, _results_markup(promos, callback_prefix, page, total_pages, "m", category_code)
 
 
@@ -1066,7 +1072,7 @@ _FILTER_VALUES = {
     ("p", "u"): ("payment_filter", "sin_info", "Medio no informado"),
 }
 _SCOPE_LABELS = {"h": "Promos de hoy", "m": "Tus promos de hoy"}
-_CATEGORY_VALUES = {"s": "supermarket", "f": "fuel", "v": "mobility"}
+_CATEGORY_VALUES = {"s": "supermarket", "f": "fuel", "v": "mobility", "t": "travel"}
 
 
 def _filter_menu(scope: str, category_code: str) -> tuple[str, dict]:
@@ -1117,11 +1123,11 @@ def _filtered_results(chat_id: str, user_db: UserDatabase, scope: str,
         query_kwargs["payment_methods"] = methods
 
     promos = _query_promotions(**query_kwargs)
-    category_label = {"supermarket": "supermercados", "fuel": "combustible", "mobility": "movilidad"}[category]
+    category_label = {"supermarket": "supermercados", "fuel": "combustible", "mobility": "movilidad", "travel": "viajes"}[category]
     header = f"{header_prefix} <b>{_SCOPE_LABELS[scope]} · {category_label}</b>\n<i>Filtro: {_esc(filter_label)}</i>"
     text, _ = _render_promos(promos, header, page)
     _, total_pages = _paginate(promos, page)
-    callback_prefix = {("h", "s"): "hoysuper", ("h", "f"): "hoyfuel", ("h", "v"): "hoymobility", ("m", "s"): "missuper", ("m", "f"): "misfuel", ("m", "v"): "mismobility"}[(scope, category_code)]
+    callback_prefix = {("h", "s"): "hoysuper", ("h", "f"): "hoyfuel", ("h", "v"): "hoymobility", ("h", "t"): "hoytravel", ("m", "s"): "missuper", ("m", "f"): "misfuel", ("m", "v"): "mismobility"}[(scope, category_code)]
     return text, _results_markup(
         promos, callback_prefix, page, total_pages, scope, category_code, (kind, value),
     )
@@ -1369,6 +1375,7 @@ CALLBACK_COMMANDS = {
     "hoychicos": cmd_hoy_chicos,
     "hoyfuel": cmd_hoy_fuel,
     "hoymobility": cmd_hoy_mobility,
+    "hoytravel": cmd_hoy_travel,
     "missuper": cmd_mis_supermarkets,
     "misfuel": cmd_mis_fuel,
     "mismobility": cmd_mis_mobility,
@@ -1380,6 +1387,7 @@ _CATEGORY_CALLBACKS = {
     "hoycat:chicos": cmd_hoy_chicos,
     "hoycat:fuel": cmd_hoy_fuel,
     "hoycat:mobility": cmd_hoy_mobility,
+    "hoycat:travel": cmd_hoy_travel,
     "miscat:supermarket": cmd_mis_supermarkets,
     "miscat:fuel": cmd_mis_fuel,
     "miscat:mobility": cmd_mis_mobility,
@@ -1481,6 +1489,7 @@ def handle_callback_query(update: dict, user_db: UserDatabase, notifier: Telegra
     if len(filter_parts) == 3 and filter_parts[0] == "r":
         callback_handler = {
             ("h", "s"): cmd_hoy_supermarkets, ("h", "f"): cmd_hoy_fuel, ("h", "v"): cmd_hoy_mobility,
+            ("h", "t"): cmd_hoy_travel,
             ("m", "s"): cmd_mis_supermarkets, ("m", "f"): cmd_mis_fuel, ("m", "v"): cmd_mis_mobility,
         }.get((filter_parts[1], filter_parts[2]))
         if callback_handler:
