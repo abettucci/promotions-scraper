@@ -102,12 +102,14 @@ export function FilterBar({
 }: Props) {
   const isFuel = category === "fuel"
   const isMobility = category === "mobility"
-  const merchantLabel = isMobility ? "Servicio o red" : isFuel ? "Empresa o marca" : "Supermercado"
-  const merchantAllLabel = isMobility ? "Todos los servicios" : isFuel ? "Todas las empresas" : "Todos los super"
+  const isTravel = category === "travel"
+  const isSupermarket = category === "supermarket"
+  const merchantLabel = isTravel ? "Aerolínea o sitio" : isMobility ? "Servicio o red" : isFuel ? "Empresa o marca" : "Supermercado"
+  const merchantAllLabel = isTravel ? "Todos los sitios" : isMobility ? "Todos los servicios" : isFuel ? "Todas las empresas" : "Todos los super"
 
   const hasActiveFilters =
     filters.supermarket.length > 0 ||
-    (!isFuel && !isMobility && filters.chain_tier !== "") ||
+    (isSupermarket && filters.chain_tier !== "") ||
     filters.bank.length > 0 ||
     filters.province ||
     filters.days.length > 0 ||
@@ -259,7 +261,7 @@ export function FilterBar({
       <section className="space-y-2">
         <h4 className="eyebrow">Filtros adicionales</h4>
         <div className="flex flex-wrap gap-2">
-          {!isFuel && !isMobility && (
+          {isSupermarket && (
             <div role="group" aria-label="Tipo de comercio" className="flex flex-wrap gap-1.5">
               {([
                 { value: "", label: "Todos" },

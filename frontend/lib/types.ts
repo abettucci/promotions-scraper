@@ -52,7 +52,7 @@ export interface Bank {
   count: number
 }
 
-export type Category = "supermarket" | "fuel" | "mobility"
+export type Category = "supermarket" | "fuel" | "mobility" | "travel"
 
 export interface Supermarket {
   id: number
